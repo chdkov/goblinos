@@ -62,7 +62,7 @@ public class ClientModEvents {
             SnotlingRenderer::new
   );
       event.registerBlockEntityRenderer(
-              ModBlockEntities.CLEAN_GEO_BE.get(),
+              ModBlockEntities.CLEAN_GEO_BE,
               com.benji.goblinos.client.renderer.TentRenderer::new
         );
   }

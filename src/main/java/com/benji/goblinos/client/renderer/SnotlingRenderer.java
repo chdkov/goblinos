@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 public class SnotlingRenderer extends GeoEntityRenderer<SnotlingEntity> {
-    private static final ResourceLocation[] TALKING_FRAMES = {ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking1.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking2.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking3.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking4.png")};
+    private static final ResourceLocation[] TALKING_FRAMES = {ResourceLocation.of("goblinos", "textures/particle/talking1.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking2.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking3.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking4.png")};
     private static final ResourceLocation[] WARN_FRAMES = new ResourceLocation[7];
 
     static {

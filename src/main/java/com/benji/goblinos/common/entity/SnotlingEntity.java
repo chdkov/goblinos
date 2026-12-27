@@ -4,10 +4,7 @@ import java.util.EnumSet;
 
 import com.benji.goblinos.Goblinos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 
 import net.minecraft.core.BlockPos;
@@ -44,7 +41,6 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID)
 public class SnotlingEntity extends Monster implements GeoEntity {
     final SnotlingAwareness awareness = new SnotlingAwareness();
     private static final EntityDataAccessor<Integer> WARN_FRAME = SynchedEntityData.defineId(SnotlingEntity.class, EntityDataSerializers.INT);
@@ -157,11 +153,15 @@ public class SnotlingEntity extends Monster implements GeoEntity {
     private Vec3 deathPosition;
     private long laughUntil;
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onPlayerDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-
-        for (SnotlingEntity mob : player.level().getEntitiesOfClass(SnotlingEntity.class, player.getBoundingBox().inflate(MOCKERY_RADIUS), other -> other.isAlive() && other.distanceToSqr(player) <= MOCKERY_RADIUS * MOCKERY_RADIUS)) {
+// replace Forge event
+    public static void onPlayerDeath(LivingEntity entity, DamageSource damageSource) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        var radiusSq = MOCKERY_RADIUS * MOCKERY_RADIUS;
+        for (SnotlingEntity mob : player.level().getEntitiesOfClass(
+                SnotlingEntity.class,
+                player.getBoundingBox().inflate(MOCKERY_RADIUS),
+                other -> other.isAlive() && other.distanceToSqr(player) <= radiusSq
+        )) {
             mob.deathPosition = player.position();
             mob.laughUntil = mob.level().getGameTime() + MOCKERY_TICKS;
             mob.endConversation();
@@ -170,8 +170,8 @@ public class SnotlingEntity extends Monster implements GeoEntity {
 
     private static final int TENT_RADIUS = 10;
     private static final int TENT_FORGET_DISTANCE = 48;
-    private static final ResourceLocation TENT_ID = ResourceLocation.fromNamespaceAndPath("goblinos", "tent");
-    private static final ResourceLocation TENT_PART_ID = ResourceLocation.fromNamespaceAndPath("goblinos", "tent_part");
+    private static final ResourceLocation TENT_ID = Goblinos.res("tent");
+    private static final ResourceLocation TENT_PART_ID = Goblinos.res("tent_part");
     private BlockPos homeTent;
     private int nextTentCheck;
 

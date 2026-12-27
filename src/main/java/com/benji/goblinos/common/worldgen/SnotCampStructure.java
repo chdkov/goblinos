@@ -1,6 +1,7 @@
 package com.benji.goblinos.common.worldgen;
 
 import com.benji.goblinos.Goblinos;
+import com.benji.goblinos.registry.ModStructures;
 import com.mojang.serialization.Codec;
 
 import java.util.Arrays;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import org.jetbrains.annotations.NotNull;
 
 public final class SnotCampStructure extends Structure {
     public static final Codec<SnotCampStructure> CODEC = simpleCodec(SnotCampStructure::new);
@@ -24,12 +26,12 @@ public final class SnotCampStructure extends Structure {
     }
 
     @Override
-    public StructureType<?> type() {
-        return Goblinos.SNOT_CAMP.get();
+    public @NotNull StructureType<?> type() {
+        return ModStructures.SNOT_CAMP;
     }
 
     @Override
-    public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+    public @NotNull Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         int centerX = context.chunkPos().getMiddleBlockX();
         int centerZ = context.chunkPos().getMiddleBlockZ();
         int[] heights = new int[9];

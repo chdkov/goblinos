@@ -43,7 +43,7 @@ public final class TentPartBlock extends Block {
     private void removeTent(Level level, BlockPos pos, BlockState part, boolean drop) {
         BlockPos anchor = pos.subtract(TentFootprint.offset(part.getValue(PART)));
         BlockState tent = level.getBlockState(anchor);
-        if (tent.is(ModBlocks.TENT.get()) && tent.getValue(TentBlock.ROTATION).equals(part.getValue(TentBlock.ROTATION))) {
+        if (tent.is(ModBlocks.TENT) && tent.getValue(TentBlock.ROTATION).equals(part.getValue(TentBlock.ROTATION))) {
             level.destroyBlock(anchor, drop);
         }
     }

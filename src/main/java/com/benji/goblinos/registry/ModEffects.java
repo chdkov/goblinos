@@ -1,21 +1,21 @@
 package com.benji.goblinos.registry;
 
 import com.benji.goblinos.Goblinos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+
+import static com.benji.goblinos.Goblinos.res;
 
 public final class ModEffects {
+    //     public static final MobEffect ENTROPY_EFFECT = register("entropy", new EntropyEffect());
 
-    public static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, Goblinos.MODID);
+    private ModEffects() {}
 
-   // public static final RegistryObject<MobEffect> ENTROPY_EFFECT = MOB_EFFECTS.register("entropy", EntropyEffect::new);
-
-    private ModEffects() {
+    public static void init() {
     }
-    public static void register(IEventBus eventBus) {
-        MOB_EFFECTS.register(eventBus);
+
+    private static <T extends MobEffect> T register(String name, T effect) {
+        return Registry.register(BuiltInRegistries.MOB_EFFECT, res("entropy"), effect);
     }
 }

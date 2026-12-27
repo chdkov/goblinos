@@ -38,7 +38,7 @@ public final class CleanGeoBlockEntity extends BlockEntity implements GeoBlockEn
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public CleanGeoBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.CLEAN_GEO_BE.get(), pos, state);
+        super(ModBlockEntities.CLEAN_GEO_BE, pos, state);
     }
 
     @Override
@@ -61,7 +61,6 @@ public final class CleanGeoBlockEntity extends BlockEntity implements GeoBlockEn
         return cache;
     }
 
-    @Override
     public AABB getRenderBoundingBox() {
         return new AABB(worldPosition).inflate(3.0D, 3.0D, 3.0D);
     }
@@ -84,9 +83,9 @@ public final class CleanGeoBlockEntity extends BlockEntity implements GeoBlockEn
                 world.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, worldPosition.getX() + 0.5 + dx * radius, worldPosition.getY() + 0.1, worldPosition.getZ() + 0.5 + dz * radius, 0, dx, 0.12, dz, 0.055);
             }
             var reward = switch (world.random.nextInt(3)) {
-                case 0 -> ModItems.BOOTS.get();
-                case 1 -> ModItems.DIRT_WORM.get();
-                default -> ModItems.TENT_FABRIC.get();
+                case 0 -> ModItems.BOOTS;
+                case 1 -> ModItems.DIRT_WORM;
+                default -> ModItems.TENT_FABRIC;
             };
             Block.popResource(world, worldPosition, new ItemStack(reward, 1 + world.random.nextInt(3)));
         }

@@ -36,7 +36,7 @@ public final class DirtOverlay {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.DIRT_BALL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.DIRT_BALL, ThrownItemRenderer::new);
     }
 
     @SubscribeEvent
