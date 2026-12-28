@@ -1,25 +1,22 @@
 package com.benji.goblinos.client;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.benji.goblinos.Goblinos;
 import com.benji.goblinos.network.DirtNetwork;
 import com.benji.goblinos.registry.ModEntities;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.benji.goblinos.Goblinos.res;
+
 public final class DirtOverlay {
     private static final int SIZE = 150, HOLD = 60, FADE = 15;
 
@@ -29,19 +26,15 @@ public final class DirtOverlay {
     private static final List<Mark> marks = new ArrayList<>();
     private static net.minecraft.client.player.LocalPlayer markedPlayer;
 
-    @SubscribeEvent
-    public static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> DirtNetwork.bindClient(DirtOverlay::add));
+    private DirtOverlay() {
     }
 
-    @SubscribeEvent
-    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.DIRT_BALL, ThrownItemRenderer::new);
-    }
+    public static void init() {
+        ClientPlayNetworking.registerGlobalReceiver(DirtNetwork.SPLAT_ID, (client, handler, buf, responseSender) ->
+                client.execute(DirtOverlay::add));
 
-    @SubscribeEvent
-    public static void overlay(RegisterGuiOverlaysEvent event) {
-        event.registerAboveAll("dirt_splashes", (gui, graphics, partial, width, height) -> draw(graphics, partial, width, height));
+        HudRenderCallback.EVENT.register((graphics, partial) ->
+                draw(graphics, partial, graphics.guiWidth(), graphics.guiHeight()));
     }
 
     private static void add() {
@@ -50,7 +43,7 @@ public final class DirtOverlay {
         if (markedPlayer != mc.player) marks.clear();
         markedPlayer = mc.player;
         var rng = mc.player.getRandom();
-        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, "textures/gui/dirt_overlay" + (1 + rng.nextInt(3)) + ".png");
+        ResourceLocation texture = res("textures/gui/dirt_overlay" + (1 + rng.nextInt(3)) + ".png");
         long now = mc.player.level().getGameTime();
         marks.removeIf(mark -> now - mark.start >= HOLD + FADE);
         marks.add(new Mark((rng.nextFloat() - 0.5F) * 0.34F, (rng.nextFloat() - 0.5F) * 0.34F, texture, now));

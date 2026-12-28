@@ -12,29 +12,24 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.network.NetworkHooks;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 public class DirtBallEntity extends ThrowableItemProjectile {
+
+    public DirtBallEntity(LivingEntity owner) {
+        super(ModEntities.DIRT_BALL, owner, owner.level());
+    }
+
     public DirtBallEntity(EntityType<? extends DirtBallEntity> type, Level level) {
         super(type, level);
     }
 
-    public DirtBallEntity(LivingEntity owner) {
-        super(ModEntities.DIRT_BALL.get(), owner, owner.level());
-    }
-
     @Override
     protected Item getDefaultItem() {
-        return ModItems.DIRT_BALL.get();
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
-        return NetworkHooks.getEntitySpawningPacket(this);
+        return ModItems.DIRT_BALL;
     }
 
     @Override

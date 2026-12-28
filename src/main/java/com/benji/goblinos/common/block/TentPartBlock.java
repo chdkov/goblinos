@@ -59,8 +59,4 @@ public final class TentPartBlock extends Block {
         return 0.0F;
     }
 
-    @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        return false;
-    }
 }

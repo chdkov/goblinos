@@ -14,13 +14,15 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
+import static com.benji.goblinos.Goblinos.res;
+
 public class SnotlingRenderer extends GeoEntityRenderer<SnotlingEntity> {
-    private static final ResourceLocation[] TALKING_FRAMES = {ResourceLocation.of("goblinos", "textures/particle/talking1.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking2.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking3.png"), ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/talking4.png")};
+    private static final ResourceLocation[] TALKING_FRAMES = {res("textures/particle/talking1.png"), res("textures/particle/talking2.png"), res("textures/particle/talking3.png"), res("textures/particle/talking4.png")};
     private static final ResourceLocation[] WARN_FRAMES = new ResourceLocation[7];
 
     static {
         for (int i = 0; i < WARN_FRAMES.length; i++) {
-            WARN_FRAMES[i] = ResourceLocation.fromNamespaceAndPath("goblinos", "textures/particle/warn" + (i + 1) + ".png");
+            WARN_FRAMES[i] = res("textures/particle/warn" + (i + 1) + ".png");
         }
     }
 

@@ -16,16 +16,16 @@ public class Goblinos implements ModInitializer {
     public void onInitialize() {
         GeckoLib.initialize();
 
+        ModStructures.init();
+        ModEvents.init();
+        NoiseParticles.init();
+        ModSounds.init();
+
         ModEntities.init();
         ModBlocks.init();
         ModBlockEntities.init();
         ModEffects.init();
         ModItems.init();
-
-
-        ModStructures.init();
-        ModEvents.init();
-        NoiseParticles.init();
     }
 
     public static ResourceLocation res(String string) {

@@ -1,17 +1,12 @@
 package com.benji.goblinos.client;
 
-import com.benji.goblinos.Goblinos;
 import com.benji.goblinos.registry.NoiseParticles;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class NoiseWaveParticle extends TextureSheetParticle {
     private static final int FRAMES = 8;
     private static final int TICKS_PER_FRAME = 2;
@@ -24,6 +19,13 @@ public final class NoiseWaveParticle extends TextureSheetParticle {
         quadSize = 0.34F;
         hasPhysics = false;
         setSprite(sprites.get(0, FRAMES - 1));
+    }
+
+    public static void register() {
+        ParticleFactoryRegistry.getInstance().register(
+                NoiseParticles.WAVE,
+                sprites -> (type, level, x, y, z, vx, vy, vz) -> new NoiseWaveParticle(level, x, y, z, sprites)
+        );
     }
 
     @Override
@@ -40,10 +42,5 @@ public final class NoiseWaveParticle extends TextureSheetParticle {
     @Override
     public int getLightColor(float partialTick) {
         return 0xF000F0;
-    }
-
-    @SubscribeEvent
-    public static void register(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(NoiseParticles.WAVE, sprites -> (type, level, x, y, z, vx, vy, vz) -> new NoiseWaveParticle(level, x, y, z, sprites));
     }
 }

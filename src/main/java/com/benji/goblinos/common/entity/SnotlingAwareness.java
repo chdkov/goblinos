@@ -1,30 +1,26 @@
 package com.benji.goblinos.common.entity;
 
-import com.benji.goblinos.Goblinos;
+import com.benji.goblinos.registry.ModEvents;
 import com.benji.goblinos.registry.NoiseParticles;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.VanillaGameEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID)
 public final class SnotlingAwareness {
     private static final double HALF_CONE_COS = Math.cos(Math.toRadians(45));
     private static final double CLOSE_DETECTION_RANGE = 2.0D;
@@ -144,45 +140,58 @@ public final class SnotlingAwareness {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onGameEvent(VanillaGameEvent event) {
-        var cause = event.getCause();
+    public static void registerEvents() {
+        ModEvents.GAME_EVENT.register(SnotlingAwareness::onGameEvent);
+
+        ModEvents.BLOCK_PLACED.register((level, player, pos, state) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                noise(serverPlayer, Vec3.atCenterOf(pos), HEARING_RADIUS);
+            }
+        });
+
+        ModEvents.CONTAINER_OPEN.register((player, provider) ->
+                noise(player, player.position(), HEARING_RADIUS));
+
+        ModEvents.AFTER_ENTITY_DAMAGE.register((entity, source, amount) -> {
+            if (source.getEntity() instanceof ServerPlayer player) {
+                noise(player, entity.position(), HEARING_RADIUS);
+            }
+        });
+
+        PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                noise(serverPlayer, Vec3.atCenterOf(pos), HEARING_RADIUS);
+            }
+        });
+
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (player instanceof ServerPlayer serverPlayer) {
+                noise(serverPlayer, Vec3.atCenterOf(pos), HEARING_RADIUS);
+            }
+            return InteractionResult.PASS;
+        });
+    }
+
+    public static void onGameEvent(ServerLevel serverLevel, GameEvent event, Vec3 pos, GameEvent.Context context) {
+        var cause = context.sourceEntity();
         if (cause instanceof Projectile projectile) cause = projectile.getOwner();
         if (!(cause instanceof ServerPlayer player)) return;
-        GameEvent type = event.getVanillaEvent();
-        if (type == GameEvent.STEP) {
-            if (!player.isSteppingCarefully()) noise(player, event.getEventPosition(), player.isSprinting() ? 12 : 6);
-        } else if (type == GameEvent.BLOCK_PLACE || type == GameEvent.BLOCK_DESTROY || type == GameEvent.BLOCK_CHANGE || type == GameEvent.BLOCK_OPEN || type == GameEvent.BLOCK_CLOSE || type == GameEvent.BLOCK_ACTIVATE || type == GameEvent.BLOCK_DEACTIVATE || type == GameEvent.CONTAINER_OPEN || type == GameEvent.CONTAINER_CLOSE || type == GameEvent.PROJECTILE_SHOOT) {
-            noise(player, event.getEventPosition(), HEARING_RADIUS);
+
+        if (event == GameEvent.STEP) {
+            if (!player.isSteppingCarefully()) {
+                noise(player, pos, player.isSprinting() ? 12 : 6);
+            }
+        } else if (event == GameEvent.BLOCK_PLACE
+                || event == GameEvent.BLOCK_DESTROY
+                || event == GameEvent.BLOCK_CHANGE
+                || event == GameEvent.BLOCK_OPEN
+                || event == GameEvent.BLOCK_CLOSE
+                || event == GameEvent.BLOCK_ACTIVATE
+                || event == GameEvent.BLOCK_DEACTIVATE
+                || event == GameEvent.CONTAINER_OPEN
+                || event == GameEvent.CONTAINER_CLOSE
+                || event == GameEvent.PROJECTILE_SHOOT) {
+            noise(player, pos, HEARING_RADIUS);
         }
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onBreak(BlockEvent.BreakEvent event) {
-        if (event.getPlayer() instanceof ServerPlayer player)
-            noise(player, Vec3.atCenterOf(event.getPos()), HEARING_RADIUS);
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player)
-            noise(player, Vec3.atCenterOf(event.getPos()), HEARING_RADIUS);
-    }
-
-    @SubscribeEvent
-    public static void onOpenMenu(PlayerContainerEvent.Open event) {
-        if (event.getEntity() instanceof ServerPlayer player) noise(player, player.position(), HEARING_RADIUS);
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onBlockHit(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START)
-            noise(player, Vec3.atCenterOf(event.getPos()), HEARING_RADIUS);
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onDamage(LivingDamageEvent event) {
-        if (event.getAmount() > 0 && event.getSource().getEntity() instanceof ServerPlayer player)
-            noise(player, event.getEntity().position(), HEARING_RADIUS);
     }
 }

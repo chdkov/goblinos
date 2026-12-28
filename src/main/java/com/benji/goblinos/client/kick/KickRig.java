@@ -1,33 +1,35 @@
 package com.benji.goblinos.client.kick;
 
-import com.benji.goblinos.Goblinos;
-import com.google.gson.*;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-
-import java.io.*;
-import java.util.*;
-
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.animation.*;
+import net.minecraft.client.animation.AnimationChannel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.Keyframe;
+import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
-import net.minecraft.client.model.geom.*;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Vector3f;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.*;
+
+import static com.benji.goblinos.Goblinos.res;
 
 final class KickRig extends HierarchicalModel<Player> {
     final ModelPart root, base, waist, head;
     private final Map<String, AnimationDefinition> clips = new HashMap<>();
     private final Vector3f scratch = new Vector3f();
 
-    static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, path);
-    }
-
     private static JsonObject load(String path) {
-        try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(id(path))) {
+        try (var reader = Minecraft.getInstance().getResourceManager().openAsReader(res(path))) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException ex) {
             throw new UncheckedIOException(ex);

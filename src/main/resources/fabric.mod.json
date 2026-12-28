@@ -8,9 +8,15 @@
 	"license": "${mod_license}",
 	"icon": "assets/goblinos/icon.png",
 	"environment": "*",
+	"mixins": [
+		"goblinos.mixins.json", "goblinos.client.mixins.json"
+	],
 	"entrypoints": {
 		"main": [
 			"com.benji.goblinos.Goblinos"
+		],
+		"client": [
+			"com.benji.goblinos.client.GoblinosClient"
 		]
 	},
 	"depends": {

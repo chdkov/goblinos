@@ -1,27 +1,28 @@
 package com.benji.goblinos.kick;
 
-import com.benji.goblinos.Goblinos;
 import com.benji.goblinos.common.entity.SnotlingEntity;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID)
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 public final class Kick {
     public static final int FRAME_TICKS = 6, WINDOW_END = 8 * FRAME_TICKS, DONE_TICKS = 30;
     public static final int START = 1, DONE = 2, END = 0;
     private static final int IMPACT = 6;
     private static final Map<UUID, Session> active = new HashMap<>();
+
+    private Kick() {
+    }
 
     private static class Session {
         final SnotlingEntity mob;
@@ -38,6 +39,24 @@ public final class Kick {
             yaw = (float) Math.toDegrees(Math.atan2(-direction.x, direction.z));
             since = p.level().getGameTime();
         }
+    }
+
+    public static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(Kick::tickServer);
+
+        EntityTrackingEvents.START_TRACKING.register((trackedEntity, viewer) -> {
+            if (trackedEntity instanceof ServerPlayer actor) {
+                Session s = active.get(actor.getUUID());
+                if (s != null) KickNet.send(viewer, state(actor, s, s.phase));
+            }
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            Session s = active.remove(handler.getPlayer().getUUID());
+            if (s != null && !s.impacted) s.mob.holdForKick(false);
+        });
+
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> active.clear());
     }
 
     public static boolean canStart(Player player, SnotlingEntity mob) {
@@ -85,9 +104,20 @@ public final class Kick {
         KickNet.broadcast(p, state(p, s, END));
     }
 
-    @SubscribeEvent
-    public static void tick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+    private static void tickServer(MinecraftServer server) {
+        if (active.isEmpty()) return;
+        for (UUID uuid : List.copyOf(active.keySet())) {
+            ServerPlayer p = server.getPlayerList().getPlayer(uuid);
+            if (p == null) {
+                Session removed = active.remove(uuid);
+                if (removed != null && !removed.impacted) removed.mob.holdForKick(false);
+                continue;
+            }
+            tickPlayer(p);
+        }
+    }
+
+    private static void tickPlayer(ServerPlayer p) {
         Session s = active.get(p.getUUID());
         if (s == null) return;
         long age = p.level().getGameTime() - s.since;
@@ -106,26 +136,5 @@ public final class Kick {
         mob.invulnerableTime = 0;
         mob.hurt(p.damageSources().playerAttack(p), Float.MAX_VALUE);
         mob.launchFromKick(s.direction);
-    }
-
-    @SubscribeEvent
-    public static void tracking(PlayerEvent.StartTracking e) {
-        if (e.getEntity() instanceof ServerPlayer viewer && e.getTarget() instanceof ServerPlayer actor) {
-            Session s = active.get(actor.getUUID());
-            if (s != null) KickNet.send(viewer, state(actor, s, s.phase));
-        }
-    }
-
-    @SubscribeEvent
-    public static void logout(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) {
-            Session s = active.remove(p.getUUID());
-            if (s != null && !s.impacted) s.mob.holdForKick(false);
-        }
-    }
-
-    @SubscribeEvent
-    public static void stop(ServerStoppedEvent e) {
-        active.clear();
     }
 }

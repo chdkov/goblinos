@@ -1,21 +1,17 @@
 package com.benji.goblinos.kick;
 
-import com.benji.goblinos.Goblinos;
-
-import java.util.function.Consumer;
-
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.network.*;
 
-import net.minecraftforge.network.simple.SimpleChannel;
+import static com.benji.goblinos.Goblinos.res;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class KickNet {
-    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, "kick"), () -> "1", "1"::equals, "1"::equals);
+    public static final ResourceLocation CLICK_ID = res("kick_click");
+    public static final ResourceLocation STATE_ID =  res("kick_state");
 
     public record Click(int mob, int phase, long start, int age) {
     }
@@ -23,38 +19,32 @@ public final class KickNet {
     public record State(int player, int mob, int phase, long start, float yaw) {
     }
 
-    public static Consumer<State> onState = s -> {
-    };
-
-    @SubscribeEvent
-    public static void setup(FMLCommonSetupEvent e) {
-        CHANNEL.messageBuilder(Click.class, 0, NetworkDirection.PLAY_TO_SERVER).encoder((m, b) -> {
-            b.writeVarInt(m.mob);
-            b.writeByte(m.phase);
-            b.writeLong(m.start);
-            b.writeVarInt(m.age);
-        }).decoder(b -> new Click(b.readVarInt(), b.readByte(), b.readLong(), b.readVarInt())).consumerMainThread((m, c) -> {
-            ServerPlayer p = c.get().getSender();
-            if (p != null) Kick.click(p, m);
-        }).add();
-        CHANNEL.messageBuilder(State.class, 1, NetworkDirection.PLAY_TO_CLIENT).encoder((m, b) -> {
-            b.writeVarInt(m.player);
-            b.writeVarInt(m.mob);
-            b.writeByte(m.phase);
-            b.writeLong(m.start);
-            b.writeFloat(m.yaw);
-        }).decoder(b -> new State(b.readVarInt(), b.readVarInt(), b.readByte(), b.readLong(), b.readFloat())).consumerMainThread((m, c) -> onState.accept(m)).add();
+    private KickNet() {
     }
 
-    public static void click(Click m) {
-        CHANNEL.sendToServer(m);
+    public static void init() {
+        ServerPlayNetworking.registerGlobalReceiver(CLICK_ID, (server, player, handler, buf, responseSender) -> {
+            Click msg = new Click(buf.readVarInt(), buf.readByte(), buf.readLong(), buf.readVarInt());
+            server.execute(() -> Kick.click(player, msg));
+        });
     }
 
     static void broadcast(ServerPlayer p, State s) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), s);
+        send(p, s);
+        for (ServerPlayer viewer : PlayerLookup.tracking(p)) {
+            if (viewer != p) {
+                send(viewer, s);
+            }
+        }
     }
 
     static void send(ServerPlayer p, State s) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), s);
+        FriendlyByteBuf buf = PacketByteBufs.create();
+        buf.writeVarInt(s.player());
+        buf.writeVarInt(s.mob());
+        buf.writeByte(s.phase());
+        buf.writeLong(s.start());
+        buf.writeFloat(s.yaw());
+        ServerPlayNetworking.send(p, STATE_ID, buf);
     }
 }

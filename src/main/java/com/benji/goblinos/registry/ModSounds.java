@@ -1,4 +1,4 @@
-package com.benji.goblinos;
+package com.benji.goblinos.registry;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;

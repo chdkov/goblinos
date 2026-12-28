@@ -1,25 +1,19 @@
 package com.benji.goblinos.common.block;
 
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
-import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.fml.common.Mod;
-import com.benji.goblinos.Goblinos;
-
 import com.benji.goblinos.common.block.entity.CleanGeoBlockEntity;
 import com.benji.goblinos.registry.ModBlocks;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -27,17 +21,58 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-@Mod.EventBusSubscriber(modid = Goblinos.MODID)
 public final class TentBlock extends BaseEntityBlock {
     public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 7);
-
     public static final BooleanProperty COLLAPSED = BooleanProperty.create("collapsed");
 
     public TentBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(ROTATION, 0).setValue(COLLAPSED, false));
+    }
+
+    public static void registerEvents() {
+        AttackBlockCallback.EVENT.register(TentBlock::onLeftClick);
+
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+                !(state.getBlock() instanceof TentBlock || state.getBlock() instanceof TentPartBlock)
+        );
+    }
+
+    private static InteractionResult onLeftClick(Player player, Level world, InteractionHand hand, BlockPos pos, Direction direction) {
+        BlockState state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof TentBlock || state.getBlock() instanceof TentPartBlock)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isSpectator()) {
+            return InteractionResult.PASS;
+        }
+
+        if (!(world instanceof ServerLevel level)) {
+            return player.getAbilities().mayBuild ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+        }
+
+        double maxReach = (player.isCreative() ? 5.0D : 4.5D) + 1.0D;
+        if (!player.getAbilities().mayBuild
+                || !level.mayInteract(player, pos)
+                || player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > maxReach * maxReach) {
+            return InteractionResult.FAIL;
+        }
+
+        BlockPos anchor = state.getBlock() instanceof TentPartBlock
+                ? pos.subtract(TentFootprint.offset(state.getValue(TentPartBlock.PART)))
+                : pos;
+
+        if (level.getBlockEntity(anchor) instanceof CleanGeoBlockEntity tent && level.mayInteract(player, anchor)) {
+            tent.hit(level);
+        }
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -76,7 +111,13 @@ public final class TentBlock extends BaseEntityBlock {
             if (offset.equals(BlockPos.ZERO)) continue;
             BlockPos cell = pos.offset(offset);
             if (level.isEmptyBlock(cell)) {
-                level.setBlock(cell, ModBlocks.TENT_PART.get().defaultBlockState().setValue(ROTATION, state.getValue(ROTATION)).setValue(TentPartBlock.PART, TentFootprint.index(offset)), Block.UPDATE_ALL);
+                level.setBlock(
+                        cell,
+                        ModBlocks.TENT_PART.defaultBlockState()
+                                .setValue(ROTATION, state.getValue(ROTATION))
+                                .setValue(TentPartBlock.PART, TentFootprint.index(offset)),
+                        Block.UPDATE_ALL
+                );
             }
         }
     }
@@ -87,7 +128,7 @@ public final class TentBlock extends BaseEntityBlock {
             for (BlockPos offset : TentFootprint.cells(state.getValue(ROTATION)).keySet()) {
                 BlockPos cell = pos.offset(offset);
                 BlockState part = level.getBlockState(cell);
-                if (part.is(ModBlocks.TENT_PART.get()) && part.getValue(TentPartBlock.PART) == TentFootprint.index(offset)) {
+                if (part.is(ModBlocks.TENT_PART) && part.getValue(TentPartBlock.PART) == TentFootprint.index(offset)) {
                     level.removeBlock(cell, false);
                 }
             }
@@ -100,30 +141,15 @@ public final class TentBlock extends BaseEntityBlock {
         return state.getValue(COLLAPSED) ? Shapes.empty() : Shapes.block();
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void leftClick(PlayerInteractEvent.LeftClickBlock event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        BlockPos pos = event.getPos();
-        BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof TentBlock || state.getBlock() instanceof TentPartBlock)) return;
-        event.setCanceled(true);
-        Player player = event.getEntity();
-        if (event.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || player.isSpectator() || !player.getAbilities().mayBuild || !level.mayInteract(player, pos) || !player.canReach(pos, 1.0D))
-            return;
-        if (state.getBlock() instanceof TentPartBlock) {
-            pos = pos.subtract(TentFootprint.offset(state.getValue(TentPartBlock.PART)));
-        }
-        if (level.getBlockEntity(pos) instanceof CleanGeoBlockEntity tent && level.mayInteract(player, pos)) {
-            tent.hit(level);
-        }
-    }
-
     public static void collapse(ServerLevel level, BlockPos anchor, BlockState state) {
         int rotation = state.getValue(ROTATION);
         for (BlockPos offset : TentFootprint.cells(rotation).keySet()) {
             BlockPos pos = anchor.offset(offset);
             BlockState cell = level.getBlockState(pos);
-            if (offset.equals(BlockPos.ZERO) || (cell.is(ModBlocks.TENT_PART.get()) && cell.getValue(TentPartBlock.PART) == TentFootprint.index(offset) && cell.getValue(ROTATION) == rotation)) {
+            if (offset.equals(BlockPos.ZERO)
+                    || (cell.is(ModBlocks.TENT_PART)
+                    && cell.getValue(TentPartBlock.PART) == TentFootprint.index(offset)
+                    && cell.getValue(ROTATION) == rotation)) {
                 level.setBlock(pos, cell.setValue(COLLAPSED, true), Block.UPDATE_ALL);
             }
         }
@@ -137,10 +163,5 @@ public final class TentBlock extends BaseEntityBlock {
     @Override
     public float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
         return 0.0F;
-    }
-
-    @Override
-    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        return false;
     }
 }

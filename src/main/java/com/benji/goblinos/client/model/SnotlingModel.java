@@ -1,22 +1,23 @@
 package com.benji.goblinos.client.model;
 
-import com.benji.goblinos.Goblinos;
 import com.benji.goblinos.common.entity.SnotlingEntity;
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.GeoModel;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
+
+import static com.benji.goblinos.Goblinos.res;
 
 public class SnotlingModel extends GeoModel<SnotlingEntity> {
     @Override
     public ResourceLocation getModelResource(SnotlingEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, "geo/snotling.geo.json");
+        return res("geo/snotling.geo.json");
     }
 
     @Override
     public ResourceLocation getTextureResource(SnotlingEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, "textures/entity/snotling.png");
+        return res("textures/entity/snotling.png");
     }
 
     @Override
@@ -34,6 +35,6 @@ public class SnotlingModel extends GeoModel<SnotlingEntity> {
 
     @Override
     public ResourceLocation getAnimationResource(SnotlingEntity animatable) {
-        return ResourceLocation.fromNamespaceAndPath(Goblinos.MODID, "animations/snotling.animation.json");
+        return res("animations/snotling.animation.json");
     }
 }

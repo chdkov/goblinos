@@ -27,7 +27,9 @@ tasks.processResources {
 		"mod_description" to providers.gradleProperty("mod_description").get(),
 		"mod_authors" to providers.gradleProperty("mod_authors").get(),
 		"mod_license" to providers.gradleProperty("mod_license").get(),
-
+		"loader_version" to providers.gradleProperty("loader_version").get(),
+		"minecraft_version" to providers.gradleProperty("minecraft_version").get(),
+		"geckolib_version" to providers.gradleProperty("geckolib_version").get()
 	)
 
 	inputs.properties(replaceProperties)
@@ -55,6 +57,20 @@ tasks.jar {
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+}
+
+loom {
+	runs {
+		named("client") {
+			vmArgs("-Dgeckolib.disable_examples=true")
+		}
+	}
+}
+
+tasks.withType<net.fabricmc.loom.task.RunGameTask>().configureEach {
+	javaLauncher.set(javaToolchains.launcherFor {
+		languageVersion.set(JavaLanguageVersion.of(17))
+	})
 }
 
 // configure the maven publication
