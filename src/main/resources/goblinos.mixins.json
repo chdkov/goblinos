@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "com.benji.goblinos.mixin",
+	"compatibilityLevel": "JAVA_17",
+	"mixins": [
+		"ServerLevelGameEventMixin", "BlockItemMixin", "ServerPlayerMenuMixin", "EntityDamageMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
